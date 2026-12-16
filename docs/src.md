@@ -313,11 +313,11 @@ Falls back to `lv_font_montserrat_16` if TTF files cannot be opened.
 
 Each row is a fixed-height (`ROW_H`, 129 px) LVGL flex-row container, content vertically centred. Children left-to-right:
 
-1. **`time_lbl`** (font_time, `COL_TIME`) — minutes until the shown time
-2. **`clock_lbl`** (font_clock, `COL_CLOCK`) — shown departure time (changed if delayed/early ≥ threshold, else planned)
-3. **`delay_lbl`** (font_delay, `C_DELAY`, `COL_DELAY`) — `(+N)` / `(-N)`, empty when shown as on time
-4. **train pill** (`COL_TRAIN` slot, fixed height) — label font shrinks (`pill_font()`: font_row → font_delay → font_col) so long labels fit; slot hidden for rows of the line shown in the header (`LINE_BADGE`)
-5. **`mark_box`** (`MARK_D` circle, emoji `font_mark`) — direction marker (`DIR_MARKS`); column only while some departure has a marker
+1. **`mark_box`** (`MARK_D` circle, emoji `font_mark`) — direction marker (`DIR_MARKS`); column only while some departure has a marker
+2. **`time_lbl`** (font_time, `COL_TIME`) — minutes until the shown time
+3. **`clock_lbl`** (font_clock, `COL_CLOCK`) — shown departure time (changed if delayed/early ≥ threshold, else planned)
+4. **`delay_lbl`** (font_delay, `C_DELAY`, `COL_DELAY`) — `(+N)` / `(-N)`, empty when shown as on time
+5. **train pill** (`COL_TRAIN` slot, fixed height) — label font shrinks (`pill_font()`: font_row → font_delay → font_col) so long labels fit; slot hidden for rows of the line shown in the header (`LINE_BADGE`)
 6. **`dest_lbl`** (font_row, flex-grow) — scrolls if too long
 7. **`plat_lbl`** (font_row) — at least `COL_PLAT` wide, grows left instead of wrapping (e.g. `1 D - G`)
 

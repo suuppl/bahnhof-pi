@@ -444,7 +444,6 @@ static void update_departures(const char *raw) {
     cJSON_Delete(root);
 }
 
-
 /* ── LVGL timer callbacks ───────────────────────────────────────────────── */
 
 static void dep_poll_cb(lv_timer_t *t) {
@@ -560,6 +559,17 @@ static DepartureRow departure_row_create(lv_obj_t *parent, uint32_t bg_color) {
     DepartureRow r = {0};
     r.row = make_row(parent, bg_color);
 
+    /* direction marker (DIR_MARKS), first column: emoji centred on a circle */
+    r.mark_box = lv_obj_create(r.row);
+    lv_obj_remove_style_all(r.mark_box);
+    lv_obj_set_size(r.mark_box, MARK_D, MARK_D);
+    lv_obj_set_style_radius(r.mark_box, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_scrollbar_mode(r.mark_box, LV_SCROLLBAR_MODE_OFF);
+    r.mark_lbl = make_label(r.mark_box, "", font_mark, C_TEXT);
+    /* emoji glyphs sit low in their line box: lift them to the optical centre */
+    lv_obj_align(r.mark_lbl, LV_ALIGN_CENTER, 0, -MARK_LIFT);
+    lv_obj_add_flag(r.mark_box, LV_OBJ_FLAG_HIDDEN);
+
     /* time column: fixed width, centered, so it doesn't shift when the
      * minute count changes digits */
     r.time_box = lv_obj_create(r.row);
@@ -623,17 +633,6 @@ static DepartureRow departure_row_create(lv_obj_t *parent, uint32_t bg_color) {
     lv_obj_set_style_pad_ver(r.train_pill, 6, 0);
     lv_obj_set_scrollbar_mode(r.train_pill, LV_SCROLLBAR_MODE_OFF);
     r.train_lbl = make_label(r.train_pill, "", font_row, C_TEXT);
-
-    /* direction marker (DIR_MARKS): emoji centred on a circle */
-    r.mark_box = lv_obj_create(r.row);
-    lv_obj_remove_style_all(r.mark_box);
-    lv_obj_set_size(r.mark_box, MARK_D, MARK_D);
-    lv_obj_set_style_radius(r.mark_box, LV_RADIUS_CIRCLE, 0);
-    lv_obj_set_scrollbar_mode(r.mark_box, LV_SCROLLBAR_MODE_OFF);
-    r.mark_lbl = make_label(r.mark_box, "", font_mark, C_TEXT);
-    /* emoji glyphs sit low in their line box: lift them to the optical centre */
-    lv_obj_align(r.mark_lbl, LV_ALIGN_CENTER, 0, -MARK_LIFT);
-    lv_obj_add_flag(r.mark_box, LV_OBJ_FLAG_HIDDEN);
 
     /* destination: takes all remaining row space (also pushing the platform
      * to the right edge); scrolls horizontally if the text doesn't fit */
@@ -1012,7 +1011,6 @@ void display_init(void) {
     g_hdr_pill_lbl = make_label(g_hdr_pill, "", font_row, C_TEXT);
     lv_obj_add_flag(g_hdr_pill, LV_OBJ_FLAG_HIDDEN);
 
-
     /* date: centred in the header */
     date_lbl = make_label(hdr, "00.00.0000", font_delay, C_DIM);
     lv_obj_align(date_lbl, LV_ALIGN_CENTER, 0, 0);
@@ -1030,7 +1028,6 @@ void display_init(void) {
     lv_obj_set_style_bg_opa(hdr_right, LV_OPA_TRANSP, 0);
     lv_obj_set_scrollbar_mode(hdr_right, LV_SCROLLBAR_MODE_OFF);
     lv_obj_align(hdr_right, LV_ALIGN_RIGHT_MID, -30, 0);
-
 
     /* Time row: three fixed labels so the hours position never shifts */
     lv_obj_t *time_row = lv_obj_create(hdr_right);
@@ -1098,7 +1095,6 @@ void display_init(void) {
         lv_obj_set_scrollbar_mode(box, LV_SCROLLBAR_MODE_OFF);
         if (side == 0) g_bar_left = box; else g_bar_right = box;
     }
-
 
     /* ── LVGL timers ───────────────────────────────────────────────────── */
     lv_timer_create(clock_cb,        1000,             NULL);

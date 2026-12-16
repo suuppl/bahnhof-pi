@@ -78,10 +78,13 @@ static void bar_sub(cJSON *subs, const char *arrow, const char *value, int width
     cJSON_AddItemToArray(subs, sl);
 }
 
-/* Format "%.0f<suffix>", or "–" when the value is missing (NAN). */
+/* Format v rounded to an integer + suffix, or "–" when missing (NAN).
+ * Rounded first and -0 folded to 0: "%.0f" alone prints -0.3 as "-0". */
 static const char *fmt0(char *buf, size_t sz, double v, const char *suffix) {
-    if (v != v) snprintf(buf, sz, "\xe2\x80\x93");
-    else        snprintf(buf, sz, "%.0f%s", v, suffix);
+    if (v != v) { snprintf(buf, sz, "\xe2\x80\x93"); return buf; }
+    double r = round(v);
+    if (r == 0) r = 0;   /* -0.0 == 0 → plain +0 */
+    snprintf(buf, sz, "%.0f%s", r, suffix);
     return buf;
 }
 

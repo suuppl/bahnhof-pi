@@ -1,4 +1,5 @@
-/* Falling snow: ❄ glyphs (U+2744, in DejaVu Sans) in three sizes drifting
+/* Falling snow: ❄ glyphs (U+2744, in DejaVu Sans) in three sizes, each at a
+ * random rotation (new one every time it re-enters at the top), drifting
  * down on a slanted path (SNOW_DRIFT: sideways speed in % of the fall
  * speed, + = to the right) with a slight sway; a flake leaving the bottom
  * re-enters at the top at a random x, one leaving a side wraps to the other.
@@ -35,6 +36,9 @@ static void respawn(Flake *f, int32_t w, bool anywhere) {
     f->x0 = anywhere ? frand(0, (float)w) : frand(up < 0 ? 0 : -up, (float)w - (up < 0 ? up : 0));
     f->y = anywhere ? frand(-(float)f->size, (float)lv_display_get_vertical_resolution(NULL))
                     : -(float)f->size;
+    /* random orientation for each new flake; ❄ is 6-fold symmetric, so
+     * 0-60° covers every look (rotation is in 0.1° units) */
+    lv_obj_set_style_transform_rotation(f->lbl, (int32_t)frand(0, 600), 0);
 }
 
 static void tick(lv_timer_t *t) {
@@ -83,6 +87,8 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
         lv_obj_set_style_text_font(f->lbl, font, 0);
         lv_obj_set_style_text_color(f->lbl, lv_color_white(), 0);
         lv_obj_set_style_text_opa(f->lbl, opa, 0);
+        lv_obj_set_style_transform_pivot_x(f->lbl, LV_PCT(50), 0);   /* rotate about the centre */
+        lv_obj_set_style_transform_pivot_y(f->lbl, LV_PCT(50), 0);
         respawn(f, w, true);
         lv_obj_set_pos(f->lbl, (int32_t)f->x0, (int32_t)f->y);
     }

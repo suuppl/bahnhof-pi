@@ -4,6 +4,8 @@ Instead of `make deploy` + systemd, the board can run as one container that
 Docker builds **on the Pi itself**, straight from this git repository: the
 `Dockerfile` compiles everything inside Debian (`DEBIAN_RELEASE`, default
 `bookworm`), so there's no cross compiler, no `make sysroot` and no registry.
+The same `Dockerfile` can also build the Pi's image **on an x86 machine**,
+which is much faster — see [Building on another machine](#building-on-another-machine).
 
 ## Compose
 
@@ -50,6 +52,29 @@ volumes:
 - **Logs:** all programs log to stdout (`docker logs bahnhofstafel`).
 - **Devices:** remove a line if the hardware isn't there; Docker refuses to start with a
   missing device. No `--privileged` needed.
+
+## Building on another machine
+
+```sh
+docker buildx build --platform linux/arm64 -t bahnhofstafel \
+  --build-context plugins=./plugins \
+  https://github.com/suuppl/bahnhof-pi.git#<full-sha>
+```
+
+When the target platform differs from the build machine's, the `sdk` stage
+still runs natively there (`FROM --platform=$BUILDPLATFORM`) and
+**cross-compiles**: Debian's `crossbuild-essential-arm64` plus the `:arm64`
+(multiarch) `-dev` packages, configured through `aarch64-toolchain.cmake`
+with `BAHNHOF_SYSROOT=/` (the container's own Debian is the sysroot). Only
+the `runtime` stage's short `apt-get` runs emulated, so the builder needs
+arm64 emulation: either binfmt/QEMU on the host
+(`docker run --privileged --rm tonistiigi/binfmt --install arm64`) or a
+`moby/buildkit` builder container, which brings its own emulator
+(`docker buildx create --driver docker-container`). Only arm64 is supported
+as a cross target; with matching platforms nothing changes.
+
+Get the image onto the Pi from a registry (`image:` instead of `build:` in
+compose) or directly: `docker save bahnhofstafel | ssh pi docker load`.
 
 ## Your own plugins
 

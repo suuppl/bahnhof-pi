@@ -9,6 +9,9 @@ set(CMAKE_CXX_COMPILER aarch64-linux-gnu-g++)
 # Create it with `make sysroot` (copies them from your Pi over SSH), or point
 # BAHNHOF_SYSROOT at another directory with the same layout (docs/sysroot.md).
 set(BAHNHOF_SYSROOT "${CMAKE_CURRENT_LIST_DIR}/sysroot" CACHE PATH "aarch64 sysroot (see docs/sysroot.md)")
+# CMake's compiler checks (try_compile) re-read this file in a fresh project:
+# pass a -DBAHNHOF_SYSROOT=... on to them, or they'd fall back to the default.
+list(APPEND CMAKE_TRY_COMPILE_PLATFORM_VARIABLES BAHNHOF_SYSROOT)
 set(SYSROOT "${BAHNHOF_SYSROOT}")
 if(NOT EXISTS "${SYSROOT}/usr/lib/aarch64-linux-gnu/libcurl.so")
     message(FATAL_ERROR "No sysroot at ${SYSROOT} - run `make sysroot` (needs SSH access to the Pi), see docs/sysroot.md")

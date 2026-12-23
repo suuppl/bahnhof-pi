@@ -14,6 +14,8 @@ Eleven C files and three headers implement the four programs.
 | [`brightness_ctl.c`](#brightness_ctlc) | `brightness_ctl` (plugin) | Reads sunrise/sunset; sets HDMI backlight via DDC/CI I²C |
 | [`presence_ctl.c`](#presence_ctlc) | `presence_ctl` (plugin) | mmWave radar → screen on/off request |
 | `screen.h`/`screen.c` | display, plugins | `screen_request()` / `screen_wanted_on()` over `screen.d/` |
+| `effects.h`/`effects.c` | display, plugins | `effect_request()` / `effect_wanted()` over `effects.d/` (`FX_SNOW`) |
+| `snow.h`/`snow.c` | display | falling-snow overlay on `lv_layer_top()` (`SNOW_*` settings), started/stopped by `snow_set()` |
 | `settings.h`/`settings.c` | all | Runtime settings (`bahnhofstafel.conf` / env) |
 | [`main.c`](#mainc) | `bahnhofstafel` | LVGL init + framebuffer setup; entry point |
 | [`display.c`](#displayc) | `bahnhofstafel` | All rendering logic: layout, fonts, data polling |

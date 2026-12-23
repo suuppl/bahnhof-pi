@@ -29,7 +29,7 @@ for d in bahnhofstafel iris_fetch weather_fetch brightness_ctl presence_ctl $EXT
 done
 sleep 1
 # drop requests/groups of plugins that are no longer running
-rm -rf /run/bahnhofstafel/bar.d /run/bahnhofstafel/screen.d
+rm -rf /run/bahnhofstafel/bar.d /run/bahnhofstafel/screen.d /run/bahnhofstafel/effects.d
 
 # Disable console cursor on framebuffer
 printf '\033[?25l' > /dev/tty1 2>/dev/null || true

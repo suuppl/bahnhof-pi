@@ -8,6 +8,7 @@ is a **plugin**: a small daemon that talks to the display through files in
 |-----------|-----------|----------------|
 | Bottom bar groups | `bar.d/NN-name.json` | `weather_fetch` |
 | Screen on/off | `screen.d/NN-name.json` | `presence_ctl` |
+| Screen effects (snow) | `effects.d/NN-name.json` | — (e.g. a seasonal plugin) |
 | (none, drives hardware directly) | | `brightness_ctl` (DDC/CI backlight) |
 
 Which plugins start is a runtime setting:
@@ -17,8 +18,8 @@ Which plugins start is a runtime setting:
 PLUGINS="weather_fetch brightness_ctl presence_ctl"
 ```
 
-`start.sh` clears `bar.d/` and `screen.d/` on every (re)start, so groups and
-requests of plugins you removed disappear.
+`start.sh` clears `bar.d/`, `screen.d/` and `effects.d/` on every (re)start,
+so groups and requests of plugins you removed disappear.
 
 ## Plugin files — `bar.d/NN-name.json`
 
@@ -108,6 +109,25 @@ without presence. Without the sensor it exits and the screen stays on.
 `brightness_ctl` sets the monitor backlight over DDC/CI on a sunrise/sunset
 curve (`BRIGHT_*` settings). It reads `weather.json` when the weather plugin
 runs, otherwise it uses fixed fallback hours.
+
+## Effect plugins — `effects.d/NN-name.json`
+
+```json
+{ "snow": true }
+```
+
+An effect runs while **at least one** file in `effects.d/` sets it to `true`;
+removing your file (or the plugin not running) turns it off. C plugins use
+`effect_request("50-season", FX_SNOW, 1)` from `src/effects.h`. The display
+checks once a second and pauses effects while the screen is off.
+
+| Effect | What | Settings |
+|--------|------|----------|
+| `snow` | ❄ flakes in three depths falling over the whole board on a slanted path | `SNOW_FLAKES` (45, max 120), `SNOW_FRAME_MS` (40 = 25 fps), `SNOW_DRIFT` (35 = sideways speed in % of the fall speed, negative = left) |
+
+The animation redraws the screen continuously while it runs, so it costs CPU
+— only while some plugin asks for it. *When* to show an effect (a season, the
+weather, a manual switch) is the plugin's business, not the display's.
 
 ## Site settings — `bahnhofstafel.conf`
 

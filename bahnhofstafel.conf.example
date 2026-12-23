@@ -16,6 +16,9 @@ STATION_NAME="Berlin Hbf"          # IRIS station name, looked up at startup
 #SHOW_PLATFORM=1                   # 0 = hide the platform column (orange if changed)
 #LINE_BADGE=auto                   # auto: line badge in the header if only one line runs; header; rows
 #DIR_MARKS="Pasing:🏢:#2f5d8a, Olching:🐄:#b8860b"   # stop:emoji[:#rrggbb] → marker before the destination
+#SNOW_FLAKES=45                    # snow effect (effects.d "snow"): flakes, max 120
+#SNOW_FRAME_MS=40                  # frame interval (40 = 25 fps)
+#SNOW_DRIFT=35                     # sideways speed in % of the fall speed (- = left)
 
 # ── Weather (Open-Meteo) ───────────────────────────────────────────────────
 OPEN_METEO_LAT=52.52

@@ -9,7 +9,7 @@ core      iris_fetch ─────→ departures.json ────────
 plugins   weather_fetch ──→ bar.d/10-weather.json ───────┘              │
                        └──→ weather.json (sunrise/sunset) ─→ brightness_ctl → monitor backlight (DDC/CI)
           presence_ctl ───→ screen.d/50-presence.json ───────────────────┘   (also pauses brightness_ctl)
-          your plugin ────→ bar.d/NN-name.json  /  screen.d/NN-name.json
+          your plugin ────→ bar.d/NN-name.json  /  screen.d/NN-name.json  /  effects.d/NN-name.json (e.g. snow)
 ```
 (all files under `/run/bahnhofstafel/`; `PLUGINS` in `bahnhofstafel.conf` picks which plugins start)
 

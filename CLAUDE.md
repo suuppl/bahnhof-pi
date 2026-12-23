@@ -12,7 +12,7 @@ core      iris_fetch ─────→ departures.json ────────
 plugins   weather_fetch ──→ bar.d/10-weather.json ───────┘              │
                        └──→ weather.json (sunrise/sunset) ─→ brightness_ctl → monitor backlight (DDC/CI)
           presence_ctl ───→ screen.d/50-presence.json ───────────────────┘   (also pauses brightness_ctl)
-          your plugin ────→ bar.d/NN-name.json  /  screen.d/NN-name.json
+          your plugin ────→ bar.d/NN-name.json  /  screen.d/NN-name.json  /  effects.d/NN-name.json (e.g. snow)
 ```
 (all files under `/run/bahnhofstafel/`; `PLUGINS` in `bahnhofstafel.conf` picks which plugins start)
 
@@ -21,6 +21,7 @@ plugins   weather_fetch ──→ bar.d/10-weather.json ───────┘
 - **`bahnhofstafel`** — LVGL framebuffer display; renders departures (`DEP_POLL_MS`) and the bottom bar from all `bar.d/*.json` plugin files (`BAR_POLL_MS`); knows nothing about weather; never returns
 - **`brightness_ctl`** (plugin) — reads `weather.json` sunrise/sunset and sets the monitor backlight via DDC/CI (raw I²C write, VCP 0x10) on a smooth day/night curve; pauses while the screen is off. See "Brightness" below.
 - **`presence_ctl`** (plugin) — mmWave radar on UART → `screen.d/50-presence.json` (`{"on": false}` after `PRESENCE_TIMEOUT_S` without presence). The display blanks the framebuffer whenever any `screen.d/*.json` says off (`screen.c`).
+- **Effects** — any plugin may request a screen effect via `effects.d/NN-name.json` (`{"snow": true}`, `effects.c`); the display draws it on LVGL's top layer (`snow.c`) while some file requests it and the screen is on.
 - Which plugins start: `PLUGINS` in `bahnhofstafel.conf` (read by `start.sh`; default = bundled + `extra_daemons`).
 
 All JSON writes are atomic (`write_atomic()` in `src/fileio.c`: write to `{dest}.tmp.PID`, then `rename()`) so the display never reads a partial file. `iris_fetch` and `weather_fetch` share `http.c` (libcurl GET helper) and `fileio.c`.

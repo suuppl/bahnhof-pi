@@ -22,6 +22,8 @@
 #include "departure_info.h"
 #include "fileio.h"
 #include "screen.h"
+#include "effects.h"
+#include "snow.h"
 
 /* ── layout constants ───────────────────────────────────────────────────── */
 
@@ -470,6 +472,8 @@ static void fb_blank(int blank) {
 /* Blank/unblank the framebuffer as the screen.d plugins request (screen.h). */
 static void screen_poll_cb(lv_timer_t *t) {
     (void)t;
+    /* effects (effects.d): snow while a plugin asks for it and the screen is on */
+    snow_set(effect_wanted(FX_SNOW) && g_screen_on != 0);
     int on = screen_wanted_on();
     if (on == g_screen_on) return;
     g_screen_on = on;
@@ -1101,6 +1105,10 @@ void display_init(void) {
     lv_timer_create(dep_poll_cb,     CFG_I(DEP_POLL_MS),      NULL);
     lv_timer_create(bar_poll_cb,     CFG_I(BAR_POLL_MS),      NULL);
     lv_timer_create(screen_poll_cb,  1000,             NULL);
+
+    /* effects overlay (top layer, hidden until a plugin asks for it) */
+    lv_font_t *snow_s = lv_freetype_font_create(CFG_S(FONT_PATH), LV_FREETYPE_FONT_RENDER_MODE_BITMAP, 24, LV_FREETYPE_FONT_STYLE_NORMAL);
+    snow_init(snow_s ? snow_s : font_col, font_col, font_delay);
 
     update_max_rows();
 

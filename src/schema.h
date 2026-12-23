@@ -27,6 +27,8 @@
  *               { "icon": "⛅", "align": "right" } ] } */
 /* screen.d/NN-name.json — screen on/off requests (screen.h) */
 #define SCR_ON            "on"      /* false = this plugin wants the screen off */
+/* effects.d/NN-name.json — screen effects (effects.h): { "snow": true } */
+#define FX_SNOW           "snow"    /* falling snowflakes over the board */
 
 #define BAR_GROUPS        "groups"
 #define BAR_EMOJI         "emoji"   /* small glyph left of the value */

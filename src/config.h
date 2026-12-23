@@ -56,6 +56,20 @@
 /* [runtime] Seconds a departure stays on the board after its shown time
  * (planned, or changed if the delay is shown) before it is dropped —
  * by iris_fetch and, between fetches, by the display. Cancelled too. */
+/* [runtime] Snow effect (effects.d "snow"): number of flakes (max 120) and
+ * frame interval in ms — more flakes / shorter frames cost more CPU. */
+#ifndef SNOW_FLAKES
+#define SNOW_FLAKES 45
+#endif
+#ifndef SNOW_FRAME_MS
+#define SNOW_FRAME_MS 40
+#endif
+/* [runtime] Snow path slant: sideways speed in % of the fall speed
+ * (+ = drifts right, - = left, 0 = straight down). */
+#ifndef SNOW_DRIFT
+#define SNOW_DRIFT 35
+#endif
+
 #ifndef DEPARTED_GRACE_S
 #define DEPARTED_GRACE_S 60
 #endif
@@ -174,6 +188,9 @@
 /* Screen on/off requests from plugins (screen.h): screen is on unless some
  * file in here says {"on": false}. presence_ctl writes 50-presence.json. */
 #define SCREEN_DIR       DATA_DIR "/screen.d"
+/* Screen effects requested by plugins (effects.h): an effect (FX_* in
+ * schema.h) runs while some file in here sets it to true. */
+#define EFFECTS_DIR      DATA_DIR "/effects.d"
 
 #define MAX_DEPARTURES  120
 #define MAX_ROWS        16   /* max departure rows the display can show */

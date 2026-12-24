@@ -64,9 +64,9 @@
 #ifndef SNOW_FRAME_MS
 #define SNOW_FRAME_MS 40
 #endif
-/* [runtime] Snow wind: the slant wanders slowly and randomly between
- * -SNOW_DRIFT and +SNOW_DRIFT (sideways speed in % of the fall speed; 0 =
- * always straight down). SNOW_GUST: peak extra sideways speed of the
+/* [runtime] Snow wind: random slant between -SNOW_DRIFT and +SNOW_DRIFT
+ * (sideways speed in % of the fall speed; 0 = always straight down) that
+ * holds for 10-25 min; the settled snow slowly drifts along. SNOW_GUST: peak extra sideways speed of the
  * occasional short gusts in px/s (0 = none). */
 #ifndef SNOW_DRIFT
 #define SNOW_DRIFT 45

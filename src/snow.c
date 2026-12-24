@@ -1,11 +1,13 @@
 /* Falling snow: ❄ glyphs (U+2744, in DejaVu Sans) in three sizes, each at a
  * random rotation (new one every time it re-enters at the top).
  *
- * Wind: one slant shared by all flakes that wanders slowly between
- * ±SNOW_DRIFT, plus occasional short, soft gusts (SNOW_GUST).
+ * Wind: one slant shared by all flakes, up to ±SNOW_DRIFT. It holds for
+ * WIND_HOLD_* s, then turns gradually to a new random one. Occasional short,
+ * soft gusts (SNOW_GUST) blow the same way.
  * Pile: flakes reaching the bottom settle into a layer of snow that grows
  * gradually: thin below the bar's text and icons (never covering them), in
- * soft drifts up to SNOW_PILE_MAX px where the bar is empty.
+ * soft drifts up to SNOW_PILE_MAX px where the bar is empty. The drifts lean
+ * downwind and slowly shift when the wind has turned.
  *
  * Per frame only the flakes' small areas are redrawn; the pile's strip is
  * redrawn at most every PILE_REDRAW_S. */
@@ -21,14 +23,24 @@
 #define FLAKE "\xe2\x9d\x84"   /* ❄ */
 #define PI_F 3.14159265f
 
+#define WIND_HOLD_MIN  600.0f  /* s the wind keeps its direction */
+#define WIND_HOLD_MAX  1500.0f
+#define WIND_TURN_S    15.0f   /* time constant of a turn */
+
 /* pile profile: one height per PILE_COL px */
 #define PILE_COL       4
 #define PILE_COLS_MAX  1024
 #define PILE_SPREAD    7       /* columns either side a landing flake feeds */
 #define PILE_REDRAW_S  1.0f
 #define PILE_GAP       2       /* px kept free below text and icons */
-#define PILE_MARGIN    14      /* ... and beside them */
-#define PILE_SLOPE     0.45f   /* steepest drift, px per px */
+#define PILE_MARGIN    10      /* ... and beside them */
+#define PILE_LOW       36.0f   /* columns with less room than this are "below text" */
+#define PILE_SAG       0.55f   /* the surface sags by up to this share there */
+#define PILE_GAP_MIN   18      /* columns a gap needs to get a hill */
+#define PILE_LEAN      0.28f   /* how far full wind moves a hill's top downwind (share of its gap) */
+#define PILE_FOLLOW_S  240.0f  /* time constant of the drifts following the wind */
+#define PILE_SHIFT_S   60.0f   /* ... and of the snow moving into the new shape */
+#define PILE_STEEP     0.32f   /* hill height per gap width */
 
 typedef struct {
     lv_obj_t *lbl;
@@ -53,7 +65,8 @@ static lv_draw_buf_t *g_pile_buf;
 static lv_obj_t  *g_pile_img;
 static float      g_pile[PILE_COLS_MAX];     /* height now */
 static float      g_cap[PILE_COLS_MAX];      /* and its limit */
-static float      g_roll[PILE_COLS_MAX];     /* 0.6-1: rolling surface */
+static float      g_vary[PILE_COLS_MAX];     /* 0-1: small irregularities in hills and hollows */
+static float      g_blow;                    /* wind the drifts have adapted to, -1..1 */
 static float      g_spill;                   /* snow that found its column full */
 static int        g_cols, g_pile_max;
 static float      g_pile_drawn;
@@ -64,18 +77,23 @@ static float frand(float lo, float hi) { return lo + (hi - lo) * (float)rand() /
 
 /* ── wind ──────────────────────────────────────────────────────────────── */
 
+/* A clear breeze (35-100 % of SNOW_DRIFT) from a random side. */
+static float new_slant(void) {
+    float r = fabsf((float)CFG_I(SNOW_DRIFT)) / 100.0f;
+    return r * frand(0.35f, 1.0f) * (rand() % 2 ? 1.0f : -1.0f);
+}
+
 /* Advance the wind by dt; returns the current gust speed in px/s. */
 static float wind_step(float dt) {
     if (g_t >= g_slant_at) {
-        float r = fabsf((float)CFG_I(SNOW_DRIFT)) / 100.0f;
-        g_slant_to = frand(-r, r);
-        g_slant_at = g_t + frand(20, 60);
+        g_slant_to = new_slant();
+        g_slant_at = g_t + frand(WIND_HOLD_MIN, WIND_HOLD_MAX);
     }
-    g_slant += (g_slant_to - g_slant) * dt / 8.0f;      /* eases over, ~8 s */
+    g_slant += (g_slant_to - g_slant) * dt / WIND_TURN_S;
 
     if (g_t >= g_gust_at) {
         float peak = fabsf((float)CFG_I(SNOW_GUST));
-        g_gust_v   = frand(0.4f, 1.0f) * peak * (rand() % 2 ? 1.0f : -1.0f);
+        g_gust_v   = frand(0.4f, 1.0f) * peak * (g_slant < 0 ? -1.0f : 1.0f);
         g_gust_t0  = g_t;
         g_gust_len = frand(2.5f, 5.0f);
         g_gust_at  = g_t + g_gust_len + frand(15, 60);
@@ -155,30 +173,129 @@ static void cap_walk(lv_obj_t *o) {
     for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++) cap_walk(lv_obj_get_child(o, (int32_t)i));
 }
 
-/* Height limits from what the bar shows right now; snow above a new limit
- * goes at once, so changed text is never covered. */
+/* Turn the free height (steps: low below text, high beside it) in g_cap into
+ * a natural surface that never exceeds it: one soft hill per gap, and hollows
+ * sagging between them below the text. */
+static void pile_shape(void) {
+    static float lim[PILE_COLS_MAX], base[PILE_COLS_MAX];
+    memcpy(lim, g_cap, sizeof(lim));
+    for (int i = 0; i < g_cols;) {                       /* too narrow for a hill: no gap */
+        int e = i;
+        while (e < g_cols && lim[e] >= PILE_LOW) e++;
+        if (e > i && e - i < PILE_GAP_MIN) {
+            float l = LV_MIN(i > 0 ? lim[i - 1] : PILE_LOW, e < g_cols ? lim[e] : PILE_LOW);
+            for (int c = i; c < e; c++) lim[c] = LV_MIN(l, PILE_LOW - 1.0f);
+        }
+        i = LV_MAX(e, i + 1);
+    }
+
+    /* base: the low limits, bridged straight across the gaps */
+    for (int i = 0; i < g_cols;) {
+        if (lim[i] < PILE_LOW) { base[i] = lim[i]; i++; continue; }
+        int e = i;
+        while (e < g_cols && lim[e] >= PILE_LOW) e++;
+        float l = i > 0 ? lim[i - 1] : e < g_cols ? lim[e] : PILE_LOW;
+        float r = e < g_cols ? lim[e] : l;
+        for (int c = i; c < e; c++) base[c] = l + (r - l) * ((float)(c - i) + 0.5f) / (float)(e - i);
+        i = e;
+    }
+    /* smooth its steps without exceeding it: minimum over ±R, then average */
+    enum { R = 8 };
+    static float ero[PILE_COLS_MAX];
+    for (int i = 0; i < g_cols; i++) {
+        ero[i] = base[i];
+        for (int k = LV_MAX(0, i - R); k <= LV_MIN(g_cols - 1, i + R); k++) ero[i] = LV_MIN(ero[i], base[k]);
+    }
+    for (int i = 0; i < g_cols; i++) {
+        float sum = 0, wsum = 0;
+        for (int k = LV_MAX(0, i - R); k <= LV_MIN(g_cols - 1, i + R); k++) {
+            float w = 1.0f + cosf(PI_F * (float)(k - i) / (float)(R + 1));
+            sum += w * ero[k];
+            wsum += w;
+        }
+        g_cap[i] = 0.75f * sum / wsum;                   /* room for rounding the joints below */
+    }
+    for (int i = 0; i < g_cols;) {
+        bool gap = lim[i] >= PILE_LOW;
+        int e = i;
+        while (e < g_cols && (lim[e] >= PILE_LOW) == gap) e++;
+        float len = (float)(e - i);
+        /* hill tops lean downwind; the hollow is deepest close behind them */
+        float mid = 0.44f + 0.12f * g_vary[i] + g_blow * (gap ? PILE_LEAN : -PILE_LEAN * 0.8f);
+        mid = LV_CLAMP(0.15f, mid, 0.85f);
+        /* half wave: 0 at both ends, 1 at mid; hills and hollows meet at a
+         * slant, so the surface runs through without steps */
+        #define BUMP(c) sinf(0.5f * PI_F * (((c) - i + 0.5f) / len < mid ? \
+                        ((c) - i + 0.5f) / len / mid : (1.0f - ((c) - i + 0.5f) / len) / (1.0f - mid)))
+        if (gap) {                                       /* hill, as high as fits */
+            float hill = PILE_STEEP * len * PILE_COL;
+            for (int c = i; c < e; c++) {
+                float b = BUMP(c);
+                if (b > 0.02f) hill = LV_MIN(hill, (lim[c] - g_cap[c]) / b);
+            }
+            for (int c = i; c < e; c++) g_cap[c] += hill * BUMP(c);
+        } else {                                         /* hollow */
+            float sag = PILE_SAG * LV_MIN(1.0f, len / 25.0f);
+            for (int c = i; c < e; c++) g_cap[c] *= 1.0f - sag * BUMP(c);
+        }
+        #undef BUMP
+        i = e;
+    }
+    /* round what's left of the joints; only ever lowers the surface */
+    for (int i = 0; i < g_cols; i++) {
+        float sum = 0;
+        int n = 0;
+        for (int k = LV_MAX(0, i - R); k <= LV_MIN(g_cols - 1, i + R); k++, n++) sum += g_cap[k];
+        ero[i] = sum / (float)n;
+    }
+    /* Rounding can lift a steep foot above the limit: take the excess off
+     * softly around it, not as a notch. */
+    for (int i = 0; i < g_cols; i++) {
+        float cut = 0;
+        for (int k = LV_MAX(0, i - 2 * R); k <= LV_MIN(g_cols - 1, i + 2 * R); k++) {
+            float over = ero[k] - lim[k];
+            if (over > 0) cut = LV_MAX(cut, over * 0.5f * (1.0f + cosf(PI_F * (float)(k - i) / (float)(2 * R + 1))));
+        }
+        g_cap[i] = LV_CLAMP(0.0f, ero[i] - cut, lim[i]);
+    }
+}
+
+/* Height limits from what the bar shows right now, shaped by the wind. */
 static void pile_caps(void) {
     float top = (float)g_pile_max;
     if (g_bar) top = LV_MIN(top, (float)lv_obj_get_height(g_bar) - 4.0f);
     for (int i = 0; i < g_cols; i++) g_cap[i] = LV_MAX(0.0f, top);
     if (g_bar) cap_walk(g_bar);
-    for (int i = 0; i < g_cols; i++) g_cap[i] *= g_roll[i];
-    /* slopes instead of walls beside the text */
-    const float d = PILE_SLOPE * PILE_COL;
-    for (int i = 1; i < g_cols; i++)      g_cap[i] = LV_MIN(g_cap[i], g_cap[i - 1] + d);
-    for (int i = g_cols - 2; i >= 0; i--) g_cap[i] = LV_MIN(g_cap[i], g_cap[i + 1] + d);
-    /* round the drifts' shoulders; only ever lowers a limit */
-    static float avg[PILE_COLS_MAX];
+    pile_shape();
+}
+
+/* Let the pile follow bar and wind for dt seconds. Snow above a limit goes at
+ * once, so changed text is never covered; otherwise the snow only moves: its
+ * total stays, unless there's no room left for it. */
+static void pile_step(float dt) {
+    float r = fabsf((float)CFG_I(SNOW_DRIFT)) / 100.0f;
+    float w = r > 0 ? LV_CLAMP(-1.0f, g_slant / r, 1.0f) : 0;
+    g_blow += (w - g_blow) * LV_MIN(1.0f, dt / PILE_FOLLOW_S);
+    pile_caps();
+
+    float snow = 0, room = 0, moved = 0;
+    for (int i = 0; i < g_cols; i++) { snow += g_pile[i]; room += g_cap[i]; }
+    if (room <= 0 || snow <= 0) return;
+    float fill = LV_MIN(1.0f, snow / room), k = LV_MIN(1.0f, dt / PILE_SHIFT_S);
+    float left = snow, space = 0;
     for (int i = 0; i < g_cols; i++) {
-        float sum = 0;
-        int n = 0;
-        for (int k = LV_MAX(0, i - 12); k <= LV_MIN(g_cols - 1, i + 12); k++, n++) sum += g_cap[k];
-        avg[i] = sum / (float)n;
+        float h = g_pile[i] + (g_cap[i] * fill - g_pile[i]) * k;
+        h = LV_MIN(h, g_cap[i]);
+        moved = LV_MAX(moved, fabsf(h - g_pile[i]));
+        g_pile[i] = h;
+        left -= h;
+        space += g_cap[i] - h;
     }
-    for (int i = 0; i < g_cols; i++) {
-        g_cap[i] = LV_MIN(g_cap[i], avg[i]);
-        if (g_pile[i] > g_cap[i]) { g_pile[i] = g_cap[i]; g_pile_dirty = true; }
+    if (left > 0 && space > 0) {              /* cut off above: spread over the free room */
+        float f = LV_MIN(1.0f, left / space);
+        for (int i = 0; i < g_cols; i++) g_pile[i] += (g_cap[i] - g_pile[i]) * f;
     }
+    if (moved > 0.01f) g_pile_dirty = true;
 }
 
 static void pile_draw(void) {
@@ -207,11 +324,10 @@ static void pile_init(int32_t w) {
     g_cols = LV_MIN((w + PILE_COL - 1) / PILE_COL, PILE_COLS_MAX);
     g_pile_buf = lv_draw_buf_create(w, g_pile_max, LV_COLOR_FORMAT_ARGB8888, LV_STRIDE_AUTO);
     if (!g_pile_buf) return;
-    /* gently rolling surface (60-100 % of the limit) */
     float p1 = frand(0, 2 * PI_F), p2 = frand(0, 2 * PI_F);
     for (int i = 0; i < g_cols; i++) {
         float u = (float)i / (float)g_cols * 2 * PI_F;
-        g_roll[i] = 0.8f + 0.12f * sinf(3 * u + p1) + 0.08f * sinf(7 * u + p2);
+        g_vary[i] = 0.5f + 0.3f * sinf(5 * u + p1) + 0.2f * sinf(11 * u + p2);
     }
     pile_caps();
     g_pile_img = lv_image_create(g_layer);
@@ -256,7 +372,7 @@ static void tick(lv_timer_t *t) {
         lv_obj_set_pos(f->lbl, (int32_t)x, (int32_t)f->y);
     }
     if (g_pile_buf && g_t - g_pile_drawn >= PILE_REDRAW_S) {
-        pile_caps();
+        pile_step(g_t - g_pile_drawn);
         g_pile_drawn = g_t;
         if (g_pile_dirty) pile_draw();
     }
@@ -272,6 +388,8 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
     int32_t w = lv_display_get_horizontal_resolution(NULL);
     pile_init(w);                       /* first child: flakes fall in front of it */
     g_gust_at = frand(8, 30);
+    g_slant = g_slant_to = new_slant();
+    g_slant_at = frand(WIND_HOLD_MIN, WIND_HOLD_MAX);
 
     g_n = CFG_I(SNOW_FLAKES);
     if (g_n > SNOW_MAX) g_n = SNOW_MAX;

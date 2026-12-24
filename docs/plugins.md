@@ -123,7 +123,7 @@ checks once a second and pauses effects while the screen is off.
 
 | Effect | What | Settings |
 |--------|------|----------|
-| `snow` | ❄ flakes in three depths falling over the whole board; the wind slowly changes direction, with occasional soft gusts; snow gradually settles at the bottom edge, below the bar's text and icons and higher where the bar is empty | `SNOW_FLAKES` (45, max 120), `SNOW_FRAME_MS` (40 = 25 fps), `SNOW_DRIFT` (45 = maximum slant to either side, sideways speed in % of the fall speed), `SNOW_GUST` (90 = peak gust speed in px/s, 0 = none), `SNOW_PILE_MAX` (55 = height in px where the bar is empty, 0 = no pile), `SNOW_PILE_RATE` (100 % = full after about 2 h) |
+| `snow` | ❄ flakes in three depths falling over the whole board; the wind holds its direction for 10-25 min, then turns, with occasional soft gusts; snow gradually settles at the bottom edge, in hollows below the bar's text and icons and hills where the bar is empty, which slowly lean over to follow the wind | `SNOW_FLAKES` (45, max 120), `SNOW_FRAME_MS` (40 = 25 fps), `SNOW_DRIFT` (45 = maximum slant to either side, sideways speed in % of the fall speed), `SNOW_GUST` (90 = peak gust speed in px/s, 0 = none), `SNOW_PILE_MAX` (55 = height in px where the bar is empty, 0 = no pile), `SNOW_PILE_RATE` (100 % = full after about 2 h) |
 
 The animation redraws the screen continuously while it runs, so it costs CPU
 — only while some plugin asks for it. *When* to show an effect (a season, the

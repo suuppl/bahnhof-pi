@@ -1109,6 +1109,7 @@ void display_init(void) {
     /* effects overlay (top layer, hidden until a plugin asks for it) */
     lv_font_t *snow_s = lv_freetype_font_create(CFG_S(FONT_PATH), LV_FREETYPE_FONT_RENDER_MODE_BITMAP, 24, LV_FREETYPE_FONT_STYLE_NORMAL);
     snow_init(snow_s ? snow_s : font_col, font_col, font_delay);
+    snow_set_bar(g_bar_obj);
 
     update_max_rows();
 

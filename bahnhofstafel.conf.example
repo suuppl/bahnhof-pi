@@ -18,7 +18,10 @@ STATION_NAME="Berlin Hbf"          # IRIS station name, looked up at startup
 #DIR_MARKS="Pasing:🏢:#2f5d8a, Olching:🐄:#b8860b"   # stop:emoji[:#rrggbb] → marker before the destination
 #SNOW_FLAKES=45                    # snow effect (effects.d "snow"): flakes, max 120
 #SNOW_FRAME_MS=40                  # frame interval (40 = 25 fps)
-#SNOW_DRIFT=35                     # sideways speed in % of the fall speed (- = left)
+#SNOW_DRIFT=45                     # wind: maximum slant to either side, % of the fall speed
+#SNOW_GUST=90                      # peak speed of gusts in px/s (0 = none)
+#SNOW_PILE_MAX=55                  # settled snow: max. height in px where the bar is empty (0 = off)
+#SNOW_PILE_RATE=100                # how fast it grows in % (100 = full after ~2 h)
 
 # ── Weather (Open-Meteo) ───────────────────────────────────────────────────
 OPEN_METEO_LAT=52.52

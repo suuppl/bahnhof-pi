@@ -64,10 +64,24 @@
 #ifndef SNOW_FRAME_MS
 #define SNOW_FRAME_MS 40
 #endif
-/* [runtime] Snow path slant: sideways speed in % of the fall speed
- * (+ = drifts right, - = left, 0 = straight down). */
+/* [runtime] Snow wind: the slant wanders slowly and randomly between
+ * -SNOW_DRIFT and +SNOW_DRIFT (sideways speed in % of the fall speed; 0 =
+ * always straight down). SNOW_GUST: peak extra sideways speed of the
+ * occasional short gusts in px/s (0 = none). */
 #ifndef SNOW_DRIFT
-#define SNOW_DRIFT 35
+#define SNOW_DRIFT 45
+#endif
+#ifndef SNOW_GUST
+#define SNOW_GUST 90
+#endif
+/* [runtime] Snow settling at the bottom edge: maximum height in px where the
+ * bottom bar is empty (0 = off; below text and icons it always stays under
+ * them) and growth rate in % (100 = full after roughly 2 h). */
+#ifndef SNOW_PILE_MAX
+#define SNOW_PILE_MAX 55
+#endif
+#ifndef SNOW_PILE_RATE
+#define SNOW_PILE_RATE 100
 #endif
 
 #ifndef DEPARTED_GRACE_S

@@ -473,8 +473,8 @@ static void fb_blank(int blank) {
 static void screen_poll_cb(lv_timer_t *t) {
     (void)t;
     /* effects (effects.d): snow while a plugin asks for it and the screen is on */
-    snow_set(effect_wanted(FX_SNOW) && g_screen_on != 0);
     int on = screen_wanted_on();
+    snow_set(effect_wanted(FX_SNOW), on);
     if (on == g_screen_on) return;
     g_screen_on = on;
     if (on) {

@@ -76,6 +76,13 @@ void plow_blade(float *depth, float *top) {
     *top = (float)BLADE_TOP;
 }
 
+void plow_stop(void) {
+    if (!g_img) return;
+    lv_obj_add_flag(g_img, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(g_glow, LV_OBJ_FLAG_HIDDEN);
+    for (int i = 0; i < SPRAY_N; i++) { g_drop[i].on = false; lv_obj_add_flag(g_drop[i].o, LV_OBJ_FLAG_HIDDEN); }
+}
+
 bool plow_step(float dt, float *blade_x) {
     if (!g_img) return false;
     int32_t sw = lv_display_get_horizontal_resolution(NULL), sh = lv_display_get_vertical_resolution(NULL);
@@ -116,8 +123,6 @@ bool plow_step(float dt, float *blade_x) {
     if (g_emit > 1.0f) g_emit = 1.0f;
 
     if (g_dir > 0 ? g_x < (float)sw : g_x > -(float)w) return true;
-    lv_obj_add_flag(g_img, LV_OBJ_FLAG_HIDDEN);
-    lv_obj_add_flag(g_glow, LV_OBJ_FLAG_HIDDEN);
-    for (int i = 0; i < SPRAY_N; i++) { g_drop[i].on = false; lv_obj_add_flag(g_drop[i].o, LV_OBJ_FLAG_HIDDEN); }
+    plow_stop();
     return false;
 }

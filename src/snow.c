@@ -75,7 +75,9 @@ static float      g_vary[PILE_COLS_MAX];     /* 0-1: small irregularities in hil
 static float      g_blow;                    /* wind the drifts have adapted to, -1..1 */
 static float      g_spill;                   /* snow that found its column full */
 static enum { DRIFTS, RISING, PLOWING } g_phase;
-static float      g_rise, g_rise_len;        /* s since the drifts were full, s until the plow */
+static float      g_rise, g_rise_len;        /* s since the drifts were full, s until it covers all */
+static float      g_wait;                    /* extra s until the plow, after catching up */
+static time_t     g_off_at;                  /* display went off, 0 = not off */
 static float      g_blade;                   /* x of the plow's blade */
 static int        g_dir;                     /* its direction */
 static int        g_cols, g_pile_max;
@@ -280,6 +282,12 @@ static void pile_caps(void) {
     pile_shape();
 }
 
+static void start_rising(void) {
+    g_phase = RISING;
+    g_rise = g_wait = 0;
+    g_rise_len = 60.0f * (float)LV_MAX(1, CFG_I(SNOW_BURY_MIN)) * frand(0.85f, 1.15f);
+}
+
 /* Let the pile follow bar and wind for dt seconds. Snow above a limit goes at
  * once, so changed text is never covered; otherwise the snow only moves: its
  * total stays, unless there's no room left for it. */
@@ -302,7 +310,7 @@ static void pile_step(float dt) {
             g_pile[i] += (h - g_pile[i]) * LV_MIN(1.0f, dt / 20.0f);
         }
         g_pile_dirty = true;
-        if (p >= 1.0f) {
+        if (p >= 1.0f && (g_wait -= dt) <= 0) {
             g_phase = PLOWING;
             g_dir = rand() % 2 ? 1 : -1;
             g_blade = g_dir > 0 ? -400.0f : (float)lv_display_get_horizontal_resolution(NULL) + 400.0f;
@@ -315,9 +323,7 @@ static void pile_step(float dt) {
     for (int i = 0; i < g_cols; i++) { snow += g_pile[i]; room += g_cap[i]; }
     if (room <= 0 || snow <= 0) return;
     if (snow >= 0.995f * room && CFG_I(SNOW_BURY) > 0) {
-        g_phase = RISING;
-        g_rise = 0;
-        g_rise_len = 60.0f * (float)LV_MAX(1, CFG_I(SNOW_BURY_MIN)) * frand(0.85f, 1.15f);
+        start_rising();
     }
     float fill = LV_MIN(1.0f, snow / room), k = LV_MIN(1.0f, dt / PILE_SHIFT_S);
     float left = snow, space = 0;
@@ -511,16 +517,67 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
 
 void snow_set_bar(lv_obj_t *bar) { g_bar = bar; }
 
-void snow_set(bool on) {
+/* The display was off for `off` seconds: let wind and pile get to where they
+ * would be, except that the snowplow waits for the display. */
+static void catch_up(float off) {
+    if (!g_pile_buf || off < 5.0f) return;
+    if (g_t + off >= g_slant_at) {
+        g_slant = g_slant_to = new_slant();
+        g_slant_at = g_t + frand(0.2f, 1.0f) * WIND_HOLD_MIN;
+    } else g_slant_at -= off;
+    if (g_phase == PLOWING) {                 /* that pass is long over */
+        plow_stop();
+        g_phase = DRIFTS;
+        for (int i = 0; i < g_cols; i++) g_pile[i] = LV_MIN(g_pile[i], 3.0f + 3.0f * g_vary[i]);
+    }
+    if (g_phase == DRIFTS) {
+        /* what the flakes would have brought down */
+        float h = (float)lv_display_get_vertical_resolution(NULL), per_s = 0;
+        for (int i = 0; i < g_n; i++) per_s += g_f[i].mass * g_f[i].vy / h;
+        per_s *= (float)CFG_I(SNOW_PILE_RATE) / 100.0f;
+        pile_step(off);                       /* shape for the present wind and bar */
+        float snow = 0, room = 0;
+        for (int i = 0; i < g_cols; i++) { snow += g_pile[i]; room += g_cap[i]; }
+        if (g_phase == DRIFTS && room > 0) {
+            float need = room - snow;
+            float fill = LV_MIN(1.0f, (snow + per_s * off) / room);
+            for (int i = 0; i < g_cols; i++) g_pile[i] = LV_MAX(g_pile[i], g_cap[i] * fill);
+            off = fill >= 1.0f && per_s > 0 ? off - need / per_s : 0;
+            if (fill >= 1.0f && CFG_I(SNOW_BURY) > 0) start_rising();
+        }
+    }
+    if (g_phase == RISING && off > 0) {
+        bool full = g_rise + off >= g_rise_len;
+        g_wait = full ? 1e9f : 0;             /* no plow from the step below */
+        pile_step(off);
+        g_wait = full ? frand(60, 300) : 0;   /* it's all white: the plow comes soon */
+    }
+    pile_draw();
+}
+
+void snow_set(bool wanted, bool screen_on) {
     if (!g_layer) return;
-    bool running = g_timer != NULL;
+    bool on = wanted && screen_on, running = g_timer != NULL;
+    if (!wanted && g_pile_buf && (running || g_off_at)) {       /* season over */
+        plow_stop();
+        g_phase = DRIFTS;
+        memset(g_pile, 0, sizeof(g_pile));
+        g_off_at = 0;
+        pile_draw();
+    }
     if (on == running) return;
     if (on) {
+        if (g_off_at) {
+            double off = difftime(time(NULL), g_off_at);
+            g_off_at = 0;
+            catch_up((float)LV_CLAMP(0.0, off, 86400.0));
+        }
         lv_obj_remove_flag(g_layer, LV_OBJ_FLAG_HIDDEN);
         g_timer = lv_timer_create(tick, CFG_I(SNOW_FRAME_MS), NULL);
     } else {
         lv_timer_delete(g_timer);
         g_timer = NULL;
         lv_obj_add_flag(g_layer, LV_OBJ_FLAG_HIDDEN);
+        if (wanted) g_off_at = time(NULL);
     }
 }

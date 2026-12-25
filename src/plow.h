@@ -10,5 +10,7 @@
 void plow_init(lv_obj_t *parent);
 void plow_start(int dir);
 bool plow_step(float dt, float *blade_x);
+/* Take it off the screen in the middle of a pass. */
+void plow_stop(void);
 /* Blade shape in px: depth of its hollow (back to tip) and height of its top. */
 void plow_blade(float *depth, float *top);

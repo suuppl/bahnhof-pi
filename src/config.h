@@ -96,6 +96,12 @@
 #ifndef SNOW_PLOW_S
 #define SNOW_PLOW_S 15
 #endif
+/* [runtime] Settled snow to start with (after a restart), as minutes it has
+ * already been snowing: 0 = none, about 110 = drifts full, 150 or more =
+ * everything covered, the snowplow comes within 5 min. */
+#ifndef SNOW_START_MIN
+#define SNOW_START_MIN 0
+#endif
 
 #ifndef DEPARTED_GRACE_S
 #define DEPARTED_GRACE_S 60

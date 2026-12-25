@@ -25,6 +25,7 @@ STATION_NAME="Berlin Hbf"          # IRIS station name, looked up at startup
 #SNOW_BURY=66                      # then it rises to this height, until the snowplow comes (0 = never)
 #SNOW_BURY_MIN=30                  # minutes until the snowplow
 #SNOW_PLOW_S=15                    # seconds per snowplow pass
+#SNOW_START_MIN=0                  # start as if it had been snowing for this many minutes
 
 # ── Weather (Open-Meteo) ───────────────────────────────────────────────────
 OPEN_METEO_LAT=52.52

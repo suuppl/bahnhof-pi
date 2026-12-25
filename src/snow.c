@@ -517,7 +517,7 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
 
 void snow_set_bar(lv_obj_t *bar) { g_bar = bar; }
 
-/* The display was off for `off` seconds: let wind and pile get to where they
+/* The display was off for `off` seconds (or: start with that much snow): let wind and pile get to where they
  * would be, except that the snowplow waits for the display. */
 static void catch_up(float off) {
     if (!g_pile_buf || off < 5.0f) return;
@@ -571,7 +571,7 @@ void snow_set(bool wanted, bool screen_on) {
             double off = difftime(time(NULL), g_off_at);
             g_off_at = 0;
             catch_up((float)LV_CLAMP(0.0, off, 86400.0));
-        }
+        } else catch_up(60.0f * (float)LV_CLAMP(0, CFG_I(SNOW_START_MIN), 1440));
         lv_obj_remove_flag(g_layer, LV_OBJ_FLAG_HIDDEN);
         g_timer = lv_timer_create(tick, CFG_I(SNOW_FRAME_MS), NULL);
     } else {

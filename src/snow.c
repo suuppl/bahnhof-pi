@@ -8,16 +8,20 @@
  * gradually: thin below the bar's text and icons (never covering them), in
  * soft drifts up to SNOW_PILE_MAX px where the bar is empty. The drifts lean
  * downwind and slowly shift when the wind has turned.
+ * Snowplow: when the drifts are full, the snow rises everywhere (covering the
+ * lowest text) until the plow (plow.c) clears it and it all starts over.
  *
  * Per frame only the flakes' small areas are redrawn; the pile's strip is
  * redrawn at most every PILE_REDRAW_S. */
 #include "snow.h"
+#include "plow.h"
 #include "config.h"
 #include "settings.h"
 #include "lvgl/src/misc/lv_text_private.h"   /* lv_text_encoded_next */
 #include <math.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #define SNOW_MAX 120
 #define FLAKE "\xe2\x9d\x84"   /* ❄ */
@@ -37,6 +41,8 @@
 #define PILE_LOW       36.0f   /* columns with less room than this are "below text" */
 #define PILE_SAG       0.55f   /* the surface sags by up to this share there */
 #define PILE_GAP_MIN   18      /* columns a gap needs to get a hill */
+#define HEAP_W         110     /* px of snow heaped up in front of the plow's blade */
+#define HEAP_H         20.0f
 #define PILE_LEAN      0.28f   /* how far full wind moves a hill's top downwind (share of its gap) */
 #define PILE_FOLLOW_S  240.0f  /* time constant of the drifts following the wind */
 #define PILE_SHIFT_S   60.0f   /* ... and of the snow moving into the new shape */
@@ -68,6 +74,10 @@ static float      g_cap[PILE_COLS_MAX];      /* and its limit */
 static float      g_vary[PILE_COLS_MAX];     /* 0-1: small irregularities in hills and hollows */
 static float      g_blow;                    /* wind the drifts have adapted to, -1..1 */
 static float      g_spill;                   /* snow that found its column full */
+static enum { DRIFTS, RISING, PLOWING } g_phase;
+static float      g_rise, g_rise_len;        /* s since the drifts were full, s until the plow */
+static float      g_blade;                   /* x of the plow's blade */
+static int        g_dir;                     /* its direction */
 static int        g_cols, g_pile_max;
 static float      g_pile_drawn;
 static bool       g_pile_dirty;
@@ -112,6 +122,7 @@ static float pile_at(float x) {
 }
 
 static void pile_put(int c, float mass) {
+    if (g_phase != DRIFTS) return;           /* rising: grows evenly; plowing: stays clear */
     for (int k = -PILE_SPREAD; k <= PILE_SPREAD; k++) {
         int i = c + k;
         if (i < 0 || i >= g_cols) continue;
@@ -276,11 +287,38 @@ static void pile_step(float dt) {
     float r = fabsf((float)CFG_I(SNOW_DRIFT)) / 100.0f;
     float w = r > 0 ? LV_CLAMP(-1.0f, g_slant / r, 1.0f) : 0;
     g_blow += (w - g_blow) * LV_MIN(1.0f, dt / PILE_FOLLOW_S);
+    if (g_phase == PLOWING) return;
     pile_caps();
+
+    if (g_phase == RISING) {
+        /* from the drifts' shape to a rolling blanket over everything */
+        g_rise += dt;
+        float p = LV_MIN(1.0f, g_rise / g_rise_len);
+        float top = (float)CFG_I(SNOW_BURY);
+        if (g_bar) top = LV_MIN(top, (float)lv_obj_get_height(g_bar) - 4.0f);
+        for (int i = 0; i < g_cols; i++) {
+            float to = top * (0.88f + 0.12f * g_vary[i]);
+            float h = g_cap[i] + LV_MAX(0.0f, to - g_cap[i]) * p;
+            g_pile[i] += (h - g_pile[i]) * LV_MIN(1.0f, dt / 20.0f);
+        }
+        g_pile_dirty = true;
+        if (p >= 1.0f) {
+            g_phase = PLOWING;
+            g_dir = rand() % 2 ? 1 : -1;
+            g_blade = g_dir > 0 ? -400.0f : (float)lv_display_get_horizontal_resolution(NULL) + 400.0f;
+            plow_start(g_dir);
+        }
+        return;
+    }
 
     float snow = 0, room = 0, moved = 0;
     for (int i = 0; i < g_cols; i++) { snow += g_pile[i]; room += g_cap[i]; }
     if (room <= 0 || snow <= 0) return;
+    if (snow >= 0.995f * room && CFG_I(SNOW_BURY) > 0) {
+        g_phase = RISING;
+        g_rise = 0;
+        g_rise_len = 60.0f * (float)LV_MAX(1, CFG_I(SNOW_BURY_MIN)) * frand(0.85f, 1.15f);
+    }
     float fill = LV_MIN(1.0f, snow / room), k = LV_MIN(1.0f, dt / PILE_SHIFT_S);
     float left = snow, space = 0;
     for (int i = 0; i < g_cols; i++) {
@@ -298,31 +336,75 @@ static void pile_step(float dt) {
     if (moved > 0.01f) g_pile_dirty = true;
 }
 
-static void pile_draw(void) {
+/* Snow height at x with what the plow does to it: heaped up in front of the
+ * blade, filling its hollow and rolling over in a curve at its top. */
+static float plowed(float x, float ht) {
+    if (g_phase != PLOWING) return ht;
+    float depth, top, d = (x - g_blade) * (float)g_dir;
+    plow_blade(&depth, &top);
+    if (d < 0 || d > depth + HEAP_W) return ht;
+    float room = LV_MIN(1.0f, ht / 20.0f);                      /* needs snow to push */
+    float u = LV_MAX(0.0f, d - depth * 0.6f) / (depth * 0.4f + HEAP_W);
+    ht += HEAP_H * room * 0.5f * (1.0f + cosf(PI_F * u));
+    if (d < depth && ht > top) {
+        float r = 1.0f - d / depth;
+        ht = top + (ht - top) * sqrtf(1.0f - r * r);
+    }
+    return ht;
+}
+
+static void pile_draw_range(int32_t x0, int32_t x1) {
     int32_t w = g_pile_buf->header.w, h = g_pile_buf->header.h;
-    for (int32_t y = 0; y < h; y++) {
-        uint8_t *px = (uint8_t *)g_pile_buf->data + y * g_pile_buf->header.stride;
-        for (int32_t x = 0; x < w; x++, px += 4) {
-            /* height between column centres, edge pixel anti-aliased */
-            float fc = ((float)x + 0.5f) / PILE_COL - 0.5f;
-            int c = LV_CLAMP(0, (int)fc, g_cols - 1), n = LV_MIN(c + 1, g_cols - 1);
-            float t = LV_CLAMP(0.0f, fc - (float)c, 1.0f);
-            float ht = g_pile[c] * (1.0f - t) + g_pile[n] * t;
+    x0 = LV_MAX(0, x0);
+    x1 = LV_MIN(w - 1, x1);
+    if (x0 > x1) return;
+    for (int32_t x = x0; x <= x1; x++) {
+        /* height between column centres, edge pixel anti-aliased */
+        float fc = ((float)x + 0.5f) / PILE_COL - 0.5f;
+        int c = LV_CLAMP(0, (int)fc, g_cols - 1), n = LV_MIN(c + 1, g_cols - 1);
+        float t = LV_CLAMP(0.0f, fc - (float)c, 1.0f);
+        float ht = plowed((float)x, g_pile[c] * (1.0f - t) + g_pile[n] * t);
+        for (int32_t y = 0; y < h; y++) {
+            uint8_t *px = (uint8_t *)g_pile_buf->data + y * g_pile_buf->header.stride + 4 * x;
             float a = LV_CLAMP(0.0f, ht - (float)(h - 1 - y), 1.0f);
             px[0] = 0xfa; px[1] = 0xf4; px[2] = 0xee;    /* b, g, r: snow white */
-            px[3] = (uint8_t)(a * 235.0f);
+            px[3] = (uint8_t)(a * 255.0f);
         }
     }
-    lv_obj_invalidate(g_pile_img);
+    lv_area_t a;
+    lv_obj_get_coords(g_pile_img, &a);
+    a.x2 = a.x1 + x1;
+    a.x1 += x0;
+    lv_obj_invalidate_area(g_pile_img, &a);
+}
+
+static void pile_draw(void) {
+    pile_draw_range(0, g_pile_buf->header.w - 1);
     g_pile_dirty = false;
     g_pile_drawn = g_t;
+}
+
+/* The plow has moved to `blade`: leave a thin uneven rest behind it. */
+static void pile_plow(float blade) {
+    float from = g_blade, depth, top;
+    plow_blade(&depth, &top);
+    g_blade = blade;
+    for (int i = 0; i < g_cols; i++) {
+        float x = ((float)i + 0.5f) * PILE_COL;
+        if ((x - from) * (float)g_dir < -PILE_COL || (x - blade) * (float)g_dir > 0) continue;
+        g_pile[i] = LV_MIN(g_pile[i], 3.0f + 3.0f * g_vary[i] + frand(0, 0.8f));
+    }
+    float lo = LV_MIN(from, blade) - (g_dir < 0 ? HEAP_W + depth : 2 * PILE_COL);
+    float hi = LV_MAX(from, blade) + (g_dir > 0 ? HEAP_W + depth : 2 * PILE_COL);
+    pile_draw_range((int32_t)lo - 2, (int32_t)hi + 2);
 }
 
 static void pile_init(int32_t w) {
     g_pile_max = (int)CFG_I(SNOW_PILE_MAX);
     if (g_pile_max <= 0) return;
     g_cols = LV_MIN((w + PILE_COL - 1) / PILE_COL, PILE_COLS_MAX);
-    g_pile_buf = lv_draw_buf_create(w, g_pile_max, LV_COLOR_FORMAT_ARGB8888, LV_STRIDE_AUTO);
+    int32_t strip = LV_MAX(g_pile_max, (int32_t)CFG_I(SNOW_BURY)) + (int32_t)HEAP_H + 4;
+    g_pile_buf = lv_draw_buf_create(w, strip, LV_COLOR_FORMAT_ARGB8888, LV_STRIDE_AUTO);
     if (!g_pile_buf) return;
     float p1 = frand(0, 2 * PI_F), p2 = frand(0, 2 * PI_F);
     for (int i = 0; i < g_cols; i++) {
@@ -356,6 +438,12 @@ static void tick(lv_timer_t *t) {
     int32_t h = lv_display_get_vertical_resolution(NULL);
     g_t += dt;
     float gust = wind_step(dt);
+    if (g_phase == PLOWING) {
+        float blade = g_blade;
+        bool on = plow_step(dt, &blade);
+        pile_plow(blade);
+        if (!on) { g_phase = DRIFTS; g_pile_dirty = true; }
+    }
     for (int i = 0; i < g_n; i++) {
         Flake *f = &g_f[i];
         f->y  += f->vy * dt;
@@ -374,11 +462,12 @@ static void tick(lv_timer_t *t) {
     if (g_pile_buf && g_t - g_pile_drawn >= PILE_REDRAW_S) {
         pile_step(g_t - g_pile_drawn);
         g_pile_drawn = g_t;
-        if (g_pile_dirty) pile_draw();
+        if (g_pile_dirty && g_phase != PLOWING) pile_draw();
     }
 }
 
 void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
+    srand((unsigned)time(NULL));        /* else every restart repeats the same weather */
     g_layer = lv_obj_create(lv_layer_top());
     lv_obj_remove_style_all(g_layer);
     lv_obj_set_size(g_layer, LV_PCT(100), LV_PCT(100));
@@ -386,7 +475,8 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
     lv_obj_add_flag(g_layer, LV_OBJ_FLAG_HIDDEN);
 
     int32_t w = lv_display_get_horizontal_resolution(NULL);
-    pile_init(w);                       /* first child: flakes fall in front of it */
+    pile_init(w);                       /* first children: flakes fall in front of them */
+    if (g_pile_buf) plow_init(g_layer);
     g_gust_at = frand(8, 30);
     g_slant = g_slant_to = new_slant();
     g_slant_at = frand(WIND_HOLD_MIN, WIND_HOLD_MAX);

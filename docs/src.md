@@ -16,6 +16,7 @@ Eleven C files and three headers implement the four programs.
 | `screen.h`/`screen.c` | display, plugins | `screen_request()` / `screen_wanted_on()` over `screen.d/` |
 | `effects.h`/`effects.c` | display, plugins | `effect_request()` / `effect_wanted()` over `effects.d/` (`FX_SNOW`) |
 | `snow.h`/`snow.c` | display | falling-snow overlay on `lv_layer_top()` (`SNOW_*` settings), started/stopped by `snow_set()` |
+| `plow.h`/`plow.c`, `snowplow_img.c` | display | snowplow of the snow effect; image generated from `tools/snowplow.svg` with `tools/png2lvgl.py` |
 | `settings.h`/`settings.c` | all | Runtime settings (`bahnhofstafel.conf` / env) |
 | [`main.c`](#mainc) | `bahnhofstafel` | LVGL init + framebuffer setup; entry point |
 | [`display.c`](#displayc) | `bahnhofstafel` | All rendering logic: layout, fonts, data polling |

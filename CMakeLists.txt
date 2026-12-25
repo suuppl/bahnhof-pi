@@ -125,7 +125,7 @@ endif()
 
 # ── bahnhofstafel (display) ───────────────────────────────────────────────
 
-add_executable(bahnhofstafel src/main.c src/display.c src/departure_info.c src/fileio.c src/settings.c src/screen.c src/effects.c src/snow.c)
+add_executable(bahnhofstafel src/main.c src/display.c src/departure_info.c src/fileio.c src/settings.c src/screen.c src/effects.c src/snow.c src/plow.c src/snowplow_img.c)
 target_include_directories(bahnhofstafel PRIVATE src ${CMAKE_CURRENT_SOURCE_DIR} ${INC_DIRS})
 target_link_libraries(bahnhofstafel PRIVATE lvgl ${CJSON_LIB} ${FREETYPE_LIB} m)
 if(CROSS_LIB_DIR)

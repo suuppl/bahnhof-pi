@@ -83,6 +83,19 @@
 #ifndef SNOW_PILE_RATE
 #define SNOW_PILE_RATE 100
 #endif
+/* [runtime] Snowplow: once the drifts are full, the snow rises everywhere to
+ * SNOW_BURY px within about SNOW_BURY_MIN minutes, covering the bar's lowest
+ * text; then a snowplow clears it (SNOW_PLOW_S s per pass, random direction)
+ * and the drifts start over. SNOW_BURY 0 = never: the drifts just stay. */
+#ifndef SNOW_BURY
+#define SNOW_BURY 66
+#endif
+#ifndef SNOW_BURY_MIN
+#define SNOW_BURY_MIN 30
+#endif
+#ifndef SNOW_PLOW_S
+#define SNOW_PLOW_S 15
+#endif
 
 #ifndef DEPARTED_GRACE_S
 #define DEPARTED_GRACE_S 60

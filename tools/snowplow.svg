@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 450 160" width="450" height="160">
+  <!-- Railway snowplow of the "snow" effect (src/plow.c), emoji style: a double-ended plow car. Own
+       drawing for bahnhof-pi, same licence as the repo. Export to PNG and convert with
+       tools/png2lvgl.py. Beacon at (172,8); blade tips at x=0 and x=450. -->
+  <defs><g id="end">
+    <!-- side wing with warning stripes -->
+    <clipPath id="wing"><path d="M101 74 Q101 66 110 66 H136 Q146 66 146 76 V156 H101 Z"/></clipPath>
+    <g clip-path="url(#wing)">
+      <rect x="100" y="64" width="48" height="94" fill="#E8A33D"/>
+      <path fill="#292F33" d="M104 158 L148 104 V158 Z"/>
+      <path fill="#FFD633" d="M112 158 L148 113 V123 L121 158 Z M130 158 L148 134 V145 L139 158 Z"/>
+    </g>
+    <path d="M101 156 V74 Q101 66 110 66 H136 Q146 66 146 76" fill="none" stroke="#B9731B" stroke-width="2"/>
+    <!-- blade -->
+    <path fill="#F2AE43" d="M26 82 C48 78 74 70 95 70 L101 84 V158 H0 C28 146 44 126 44 104 C44 94 36 88 26 82 Z"/>
+    <path fill="#C97F1E" d="M74 76 C88 100 84 134 70 158 H101 V84 L95 70 C88 70 81 72 74 76 Z"/>
+    <path fill="#292F33" d="M0 158 C14 152 25 145 32 136 L92 112 V124 L40 150 L36 158 Z"/>
+    <path fill="#FFD633" d="M12 153 C17 150 22 147 26 143 L92 116 V120 L30 149 Z"/>
+    <rect x="80" y="134" width="13" height="5" rx="1" fill="#292F33"/><rect x="66" y="149" width="15" height="5" rx="1" fill="#292F33"/>
+    <path d="M42 108 h-9 v7 h8" fill="none" stroke="#FFD633" stroke-width="3" stroke-linejoin="round"/>
+  </g></defs>
+  <!-- underframe, wheels -->
+  <rect x="96" y="122" width="258" height="14" fill="#292F33"/>
+  <circle cx="162" cy="142" r="16" fill="#414B54"/><circle cx="162" cy="142" r="9" fill="#66757F"/><circle cx="162" cy="142" r="3" fill="#292F33"/>
+  <circle cx="288" cy="142" r="16" fill="#414B54"/><circle cx="288" cy="142" r="9" fill="#66757F"/><circle cx="288" cy="142" r="3" fill="#292F33"/>
+  <rect x="210" y="132" width="34" height="22" rx="2" fill="#292F33"/><path d="M212 141 H242 M212 148 H242" stroke="#66757F" stroke-width="2"/>
+  <!-- body -->
+  <rect x="56" y="28" width="338" height="96" fill="#E8A33D"/>
+  <rect x="56" y="112" width="338" height="12" fill="#C97F1E"/>
+  <path d="M98 30 V122 M150 30 V122 M205 30 V122 M250 30 V122 M300 30 V122 M352 30 V122" stroke="#C97F1E" stroke-width="2"/>
+  <!-- windows -->
+  <g fill="#F5F8FA"><rect x="104" y="35" width="42" height="38" rx="5"/><rect x="304" y="35" width="42" height="38" rx="5"/></g>
+  <g fill="#8CCAF7"><rect x="107" y="38" width="36" height="32" rx="3"/><rect x="307" y="38" width="36" height="32" rx="3"/></g>
+  <g fill="#BBDDF5"><rect x="107" y="38" width="36" height="11" rx="3"/><rect x="307" y="38" width="36" height="11" rx="3"/></g>
+  <g fill="#292F33"><rect x="61" y="35" width="32" height="38" rx="5"/><rect x="357" y="35" width="32" height="38" rx="5"/></g>
+  <g fill="#8CCAF7"><rect x="65" y="39" width="24" height="30" rx="3"/><rect x="361" y="39" width="24" height="30" rx="3"/></g>
+  <path d="M69 66 L82 42 M365 66 L378 42" stroke="#BBDDF5" stroke-width="5"/>
+  <!-- sign, louvres, door, lettering -->
+  <rect x="156" y="58" width="15" height="16" fill="#F5F8FA"/>
+  <rect x="154" y="84" width="47" height="34" rx="2" fill="#8A5A1C"/>
+  <path d="M157 90 H198 M157 96 H198 M157 102 H198 M157 108 H198 M157 114 H198" stroke="#C97F1E" stroke-width="2"/>
+  <rect x="212" y="34" width="32" height="86" rx="2" fill="#F2AE43" stroke="#B9731B" stroke-width="2"/>
+  <path d="M239 74 V82" stroke="#414B54" stroke-width="3" stroke-linecap="round"/>
+  <path d="M260 48 H290 M264 56 H286 M260 72 H282 M260 78 H288 M260 84 H278" stroke="#5C3D12" stroke-width="3"/>
+  <!-- roof, exhaust, lamps, beacon -->
+  <rect x="276" y="2" width="6" height="12" rx="2" fill="#66757F"/>
+  <path fill="#CCD6DD" d="M48 30 V20 Q48 12 58 12 H392 Q402 12 402 20 V30 Z"/>
+  <path fill="#E1E8ED" d="M50 18 Q52 12 58 12 H392 Q398 12 400 18 Z"/>
+  <path d="M92 13 V30 M160 13 V30 M228 13 V30 M296 13 V30 M362 13 V30" stroke="#AAB8C2" stroke-width="2"/>
+  <circle cx="47" cy="26" r="5" fill="#FFE8B6" stroke="#66757F" stroke-width="2"/><circle cx="403" cy="26" r="5" fill="#FFE8B6" stroke="#66757F" stroke-width="2"/>
+  <rect x="163" y="10" width="18" height="4" rx="2" fill="#414B54"/><path fill="#FFCC4D" d="M165 10 V7 Q165 2 172 2 Q179 2 179 7 V10 Z"/>
+  <use href="#end"/><use href="#end" transform="translate(450 0) scale(-1 1)"/>
+</svg>

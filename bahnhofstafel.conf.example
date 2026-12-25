@@ -22,6 +22,9 @@ STATION_NAME="Berlin Hbf"          # IRIS station name, looked up at startup
 #SNOW_GUST=90                      # peak speed of gusts in px/s (0 = none)
 #SNOW_PILE_MAX=55                  # settled snow: max. height in px where the bar is empty (0 = off)
 #SNOW_PILE_RATE=100                # how fast it grows in % (100 = full after ~2 h)
+#SNOW_BURY=66                      # then it rises to this height, until the snowplow comes (0 = never)
+#SNOW_BURY_MIN=30                  # minutes until the snowplow
+#SNOW_PLOW_S=15                    # seconds per snowplow pass
 
 # ── Weather (Open-Meteo) ───────────────────────────────────────────────────
 OPEN_METEO_LAT=52.52

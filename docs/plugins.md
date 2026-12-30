@@ -8,7 +8,7 @@ is a **plugin**: a small daemon that talks to the display through files in
 |-----------|-----------|----------------|
 | Bottom bar groups | `bar.d/NN-name.json` | `weather_fetch` |
 | Screen on/off | `screen.d/NN-name.json` | `presence_ctl` |
-| Screen effects (snow) | `effects.d/NN-name.json` | — (e.g. a seasonal plugin) |
+| Screen effects (snow, fireworks) | `effects.d/NN-name.json` | — (e.g. a seasonal plugin) |
 | (none, drives hardware directly) | | `brightness_ctl` (DDC/CI backlight) |
 
 Which plugins start is a runtime setting:
@@ -124,6 +124,7 @@ checks once a second and pauses effects while the screen is off.
 | Effect | What | Settings |
 |--------|------|----------|
 | `snow` | ❄ flakes in three depths falling over the whole board; the wind holds its direction for 10-25 min, then turns, with occasional soft gusts; snow gradually settles at the bottom edge, in hollows below the bar's text and icons and hills where the bar is empty, which slowly lean over to follow the wind. Once the hills are full, the snow rises everywhere and covers the lowest text, until a railway snowplow clears it and it starts over. After the display was off, the snow has grown as if it had kept snowing; the plow only drives while it is on, and within 5 min if everything is already covered | `SNOW_FLAKES` (45, max 120), `SNOW_FRAME_MS` (40 = 25 fps), `SNOW_DRIFT` (45 = maximum slant to either side, sideways speed in % of the fall speed), `SNOW_GUST` (90 = peak gust speed in px/s, 0 = none), `SNOW_PILE_MAX` (55 = height in px where the bar is empty, 0 = no pile), `SNOW_PILE_RATE` (100 % = full after about 2 h), `SNOW_BURY` (66 = height in px before the plow comes, 0 = never cover the text, no plow), `SNOW_BURY_MIN` (30 = minutes from full hills to the plow), `SNOW_PLOW_S` (15 = seconds per pass), `SNOW_START_MIN` (0 = snow to start with after a restart, as minutes it has already been snowing; ~110 = hills full, 150+ = all covered) |
+| `fireworks` | rockets rising from the bottom edge and bursting in balls, rings, willows and crackling stars, behind the snow; a big show at 00:00-00:10 local time, a finale at 05:50-06:00, otherwise a rocket every 5-15 s | `FIREWORKS_RATE` (100 = how often, %), `FIREWORKS_SPARKS` (100 = sparks per burst, %; fewer = less CPU) |
 
 The animation redraws the screen continuously while it runs, so it costs CPU
 — only while some plugin asks for it. *When* to show an effect (a season, the

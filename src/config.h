@@ -56,6 +56,15 @@
 /* [runtime] Seconds a departure stays on the board after its shown time
  * (planned, or changed if the delay is shown) before it is dropped —
  * by iris_fetch and, between fetches, by the display. Cancelled too. */
+/* [runtime] Fireworks effect (effects.d "fireworks"), both in %: how often
+ * rockets go up and how many sparks each has (fewer = less CPU). */
+#ifndef FIREWORKS_RATE
+#define FIREWORKS_RATE 100
+#endif
+#ifndef FIREWORKS_SPARKS
+#define FIREWORKS_SPARKS 100
+#endif
+
 /* [runtime] Snow effect (effects.d "snow"): number of flakes (max 120) and
  * frame interval in ms — more flakes / shorter frames cost more CPU. */
 #ifndef SNOW_FLAKES

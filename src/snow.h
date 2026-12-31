@@ -14,3 +14,6 @@ void snow_set_bar(lv_obj_t *bar);
  * grown as if it had kept snowing (the snowplow only drives with the display
  * on); when snow is no longer wanted, the pile is cleared. */
 void snow_set(bool wanted, bool screen_on);
+/* Share of the flakes that fall, in % (100 = all). Changes gradually: flakes
+ * leave when they land and come back from the top. */
+void snow_share(int percent);

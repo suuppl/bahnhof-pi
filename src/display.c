@@ -475,8 +475,10 @@ static void screen_poll_cb(lv_timer_t *t) {
     (void)t;
     /* effects (effects.d): snow while a plugin asks for it and the screen is on */
     int on = screen_wanted_on();
+    int fireworks = effect_wanted(FX_FIREWORKS);
+    snow_share(fireworks ? CFG_I(FIREWORKS_SNOW) : 100);
     snow_set(effect_wanted(FX_SNOW), on);
-    fireworks_set(effect_wanted(FX_FIREWORKS) && on);
+    fireworks_set(fireworks && on);
     if (on == g_screen_on) return;
     g_screen_on = on;
     if (on) {

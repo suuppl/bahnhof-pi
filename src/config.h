@@ -64,6 +64,10 @@
 #ifndef FIREWORKS_SPARKS
 #define FIREWORKS_SPARKS 100
 #endif
+/* [runtime] Share of the snowflakes that keep falling meanwhile, in %. */
+#ifndef FIREWORKS_SNOW
+#define FIREWORKS_SNOW 30
+#endif
 
 /* [runtime] Snow effect (effects.d "snow"): number of flakes (max 120) and
  * frame interval in ms — more flakes / shorter frames cost more CPU. */

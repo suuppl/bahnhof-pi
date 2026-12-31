@@ -55,11 +55,12 @@ typedef struct {
     float amp, freq, phase;
     float gust;       /* share of a gust it feels: near flakes more than far */
     float mass;       /* what it adds to the pile, px x columns */
+    bool  parked;     /* not falling (snow_share()) */
     int   size;       /* glyph box height */
 } Flake;
 
 static Flake      g_f[SNOW_MAX];
-static int        g_n;
+static int        g_n, g_shown = SNOW_MAX;   /* flakes, how many of them fall */
 static lv_obj_t  *g_layer;
 static lv_timer_t *g_timer;
 static float      g_t;                       /* animation time, s */
@@ -452,6 +453,13 @@ static void tick(lv_timer_t *t) {
     }
     for (int i = 0; i < g_n; i++) {
         Flake *f = &g_f[i];
+        if (f->parked) {
+            if (i >= g_shown) continue;
+            f->parked = false;                          /* back, but not all at once */
+            respawn(f, w, false);
+            f->y -= frand(0, (float)h);
+            lv_obj_remove_flag(f->lbl, LV_OBJ_FLAG_HIDDEN);
+        }
         f->y  += f->vy * dt;
         f->x0 += (f->vy * g_slant + gust * f->gust) * dt;
         if (f->x0 > w + 40)  f->x0 -= (float)w + 80;   /* wrap sideways */
@@ -460,6 +468,11 @@ static void tick(lv_timer_t *t) {
         float cx = x + 0.4f * (float)f->size, cy = f->y + 0.5f * (float)f->size;   /* glyph centre */
         if (cy >= (float)h - pile_at(cx)) {             /* landed */
             pile_add(cx, f->mass);
+            if (i >= g_shown) {
+                f->parked = true;
+                lv_obj_add_flag(f->lbl, LV_OBJ_FLAG_HIDDEN);
+                continue;
+            }
             respawn(f, w, false);
             x = f->x0 + f->amp * sinf(f->phase + g_t * f->freq);
         }
@@ -517,6 +530,8 @@ void snow_init(lv_font_t *small, lv_font_t *medium, lv_font_t *large) {
 
 void snow_set_bar(lv_obj_t *bar) { g_bar = bar; }
 
+void snow_share(int percent) { g_shown = g_n * LV_CLAMP(0, percent, 100) / 100; }
+
 /* The display was off for `off` seconds (or: start with that much snow): let wind and pile get to where they
  * would be, except that the snowplow waits for the display. */
 static void catch_up(float off) {
@@ -533,7 +548,7 @@ static void catch_up(float off) {
     if (g_phase == DRIFTS) {
         /* what the flakes would have brought down */
         float h = (float)lv_display_get_vertical_resolution(NULL), per_s = 0;
-        for (int i = 0; i < g_n; i++) per_s += g_f[i].mass * g_f[i].vy / h;
+        for (int i = 0; i < LV_MIN(g_n, g_shown); i++) per_s += g_f[i].mass * g_f[i].vy / h;
         per_s *= (float)CFG_I(SNOW_PILE_RATE) / 100.0f;
         pile_step(off);                       /* shape for the present wind and bar */
         float snow = 0, room = 0;

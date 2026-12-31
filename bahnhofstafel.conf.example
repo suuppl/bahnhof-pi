@@ -28,6 +28,7 @@ STATION_NAME="Berlin Hbf"          # IRIS station name, looked up at startup
 #SNOW_START_MIN=0                  # start as if it had been snowing for this many minutes
 #FIREWORKS_RATE=100                # fireworks effect (effects.d "fireworks"): how often, %
 #FIREWORKS_SPARKS=100              # sparks per burst, % (fewer = less CPU)
+#FIREWORKS_SNOW=30                 # snowflakes that keep falling meanwhile, %
 
 # ── Weather (Open-Meteo) ───────────────────────────────────────────────────
 OPEN_METEO_LAT=52.52
